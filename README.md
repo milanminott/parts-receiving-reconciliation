@@ -38,4 +38,8 @@ The seven invoice lines total $820 net. None of the flags alone establishes a lo
 
 ## About this example
 
-The repair order, invoice, prices and part numbers are fictional. The shop workflow uses ChatGPT to review uploaded documents. This AI-assisted portfolio demo runs matching rules in the browser on prepared records. It accepts no customer files, makes no live AI calls and has no connection to shop systems. Export a CSV before reloading to keep your trial counts. The binder PDF is a separate printable form. The shop team decides when work can start.
+The repair order, invoice, prices and part numbers are fictional. The demo runs matching rules in the browser on prepared records. It accepts no customer files, makes no live AI calls and has no connection to shop systems. Export a CSV before reloading to keep your trial counts. The binder PDF is a separate printable form. The shop team decides when work can start.
+
+## How AI was used
+
+I used ChatGPT to compare uploaded parts lists with invoices and flag price and part number differences. ChatGPT also helped create the fictional documents and build the interactive binder. A yellow mark shows an invoice match. Someone at the shop still needs to count the parts and confirm their location.
