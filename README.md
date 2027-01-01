@@ -2,27 +2,33 @@
 
 **Milan Minott · Collision repair operations**
 
-[**Try the interactive parts binder**](https://milanminott.github.io/parts-receiving-reconciliation/)
+[**Try the parts receiving demo**](https://milanminott.github.io/parts-receiving-reconciliation/)
 
-The body technicians, parts staff and office all use the same binder. Each repair order has a parts list. When a delivery comes in, someone goes down the list with a yellow highlighter.
+Before the production manager assigns a repair, he needs to know which parts are in the shop. Now he can check his phone. A shared project in the shop’s Claude workspace has replaced the paper binder. Everyone in the parts department has access, along with the production manager.
 
-That mark affects what happens next. A part can sit on a shelf for a day because someone missed a line. A technician can start taking a car apart because a line was highlighted, then find out the part never came in.
+## Why I changed the process
 
-I used ChatGPT to compare the parts list with the vendor invoice, highlight matching part numbers in yellow and put a star next to price differences. I also check for a different part number or a billed item that I can’t trace to the repair order.
+The team used to highlight each delivery on a printed parts list. A missed mark could leave a part sitting on the shelf while a repair waited. A highlighted line could send a technician looking for a part that never arrived.
 
-[Open the one-page binder sheet](./binder-sheet.pdf) · [See the marked parts list and vendor invoice](./parts-receiving-example.pdf)
+I separated two questions. **What did the vendor bill?** The workflow matches the invoice to the parts list and flags differences in part numbers, quantities and prices. **What actually arrived?** Staff check the labels and count the parts. The production manager uses those delivery updates to decide which jobs to assign.
 
-## What the shop needs to know
+## Checking the negotiated discount
 
-**What did the vendor bill?** Start with the part number and quantity. Compare list price with list price and the shop’s cost with the vendor’s net. A box of four and an order for six can have different totals at exactly the same price per piece.
+The workflow calculates the percentage off list for each invoiced part so the team can check it against the rate agreed with the vendor. It uses the vendor’s list and net prices for the same quantity.
 
-**What can the technician find?** The sample binder page adds a **Here** column. Someone checks the label and counts the parts for that job, then writes down the location or expected delivery and initials the line. A blank means nobody has checked. Zero means someone looked and found none.
+In the fictional example, the right insert lists for **$85** and the vendor bills **$68**. The $17 difference is a **20% discount**. Change the sample negotiated discount to **25%**. The expected price drops to **$63.75** and the demo flags **$4.25** for review. The shop can ask the vendor about the difference before final reconciliation.
 
-**What needs attention before closing the repair?** Ask the supplier about a changed number. Check the purchase order for an extra item. Give the estimator the price differences to review before final billing.
+[See the original binder sheet](./binder-sheet.pdf) · [Compare the sample parts list and invoice](./parts-receiving-example.pdf)
+
+## Reading the demo
+
+Yellow means the part number appears on the invoice. A star marks a list price difference. Staff still need to confirm a changed part number with the supplier and trace any extra charge to a purchase order.
+
+The **Shelf** column records a physical count. Blank means nobody has checked. Zero means someone looked and found none.
 
 ## Try the fictional repair
 
-To try the demo offline, download all four files together and open `index.html` in a browser.
+Start with the sample rate set to **20%**. For offline use, download all four files together and open `index.html` in a browser.
 
 1. Choose **Bumper cover**, enter **0** and save the count. The number stays yellow because it appears on the invoice. The item joins the follow-up list because nobody could locate it.
 2. Choose **Right headlamp** and enter **1**. The part is on the shelf, yet this invoice has no line for it. Look for another invoice or a transfer before placing another order.
@@ -38,8 +44,8 @@ The seven invoice lines total $820 net. None of the flags alone establishes a lo
 
 ## About this example
 
-The repair order, invoice, prices and part numbers are fictional. The demo runs matching rules in the browser on prepared records. It accepts no customer files, makes no live AI calls and has no connection to shop systems. Export a CSV before reloading to keep your trial counts. The binder PDF is a separate printable form. The shop team decides when work can start.
+The demo uses fictional records and runs in your browser. The sample rates illustrate how the check works. The original binder sheet is included to show where the process started. Export a CSV before reloading to keep your trial counts and discount comparison.
 
 ## How AI was used
 
-I used ChatGPT to compare uploaded parts lists with invoices and flag price and part number differences. ChatGPT also helped create the fictional documents and build the interactive binder. A yellow mark shows an invoice match. Someone at the shop still needs to count the parts and confirm their location.
+I first used ChatGPT to compare uploaded parts lists and vendor invoices. The shop now uses a shared Claude project for parts reconciliation. Staff confirm deliveries and the production manager assigns the work. ChatGPT helped build this public demo and create the fictional documents. The demo has no connection to the shop’s Claude project or customer records.
