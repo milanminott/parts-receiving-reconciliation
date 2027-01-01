@@ -22,6 +22,9 @@ h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.18}h1{font-size:clamp(25px,3.1vw,40px
 .kicker{font-size:11px;letter-spacing:.125em;text-transform:uppercase;font-weight:750;color:var(--teal)}
 .bar .kicker{color:#b6f0dd;letter-spacing:.095em}
 .intro{gap:18px;padding:27px 0 22px;flex-wrap:wrap}
+.terms{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:var(--fog);border-radius:7px;padding:9px 12px;margin:0 16px 10px;font-size:13px;font-weight:600}
+.terms select{background:white;border:1px solid #96adae;border-radius:6px;padding:5px 7px;min-height:36px;font:inherit;color:var(--navy)}
+.terms span{color:var(--teal)}.terms .shortfall{color:var(--orange)}
 .sub{color:var(--muted)}
 .actions{gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:1px solid #c7d3d5;border-radius:7px;background:white;white-space:nowrap;text-decoration:none;font-size:14px;font-weight:650;color:var(--navy);min-height:42px;line-height:1.25}
@@ -114,7 +117,7 @@ dialog table thead{background:var(--fog)}
 <div class="intro">
 <div><div class="kicker">Repair order R-218 &nbsp; / &nbsp; Invoice INV-52</div>
 <h1>Parts receiving &amp; invoice reconciliation</h1>
-<p class="sub">The shop shares a parts binder. Select a row to compare the paperwork with what a technician finds on the shelf.</p></div>
+<p class="sub">The production manager now checks deliveries by phone in a shared Claude project. Try matching parts and checking vendor discounts below.</p></div>
 <div class="actions">
 <a class="btn" href="./parts-receiving-example.pdf" target="_blank" rel="noopener">Worked example <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
 <button class="btn primary" id="export"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export CSV</button>
@@ -127,15 +130,20 @@ dialog table thead{background:var(--fog)}
 </section>
 <div class="desk">
 <section class="book card" aria-labelledby="bookTitle">
-<div class="between"><h2 id="bookTitle">Parts book</h2><button id="source" class="link">Compare documents</button></div>
-<div class="keys"><a class="link" href="./binder-sheet.pdf" target="_blank" rel="noopener">Print binder sheet</a><span><i class="mark key"></i>Exact number</span><span><b class="star" aria-hidden="true">★</b> List price check</span><span><i class="outline key"></i>Different number</span></div>
+<div class="between"><h2 id="bookTitle">Parts receiving</h2><button id="source" class="link">Compare documents</button></div>
+<div class="keys"><a class="link" href="./binder-sheet.pdf" target="_blank" rel="noopener">Original binder sheet</a><span><i class="mark key"></i>Exact number</span><span><b class="star" aria-hidden="true">★</b> List price check</span><span><i class="outline key"></i>Different number</span></div>
+<div class="terms">
+<label for="terms">Sample negotiated discount</label>
+<select id="terms"><option value="15">15%</option><option value="20" selected>20%</option><option value="25">25%</option><option value="30">30%</option></select>
+<span id="rateStatus" role="status"></span>
+</div>
 <div id="filters" class="tabs" role="group" aria-label="Filter parts"></div>
 <div class="grid cols" aria-hidden="true"><span>Part</span><span>RO / Qty</span><span>Bill / Qty</span><span>Shelf</span><span>Review</span></div>
 <div id="rows"></div>
 <p class="tip"><strong>Try it.</strong> Select the bumper cover and enter 0. The yellow match stays, but the count brings it to the follow-up list. A blank count means nobody has checked yet.</p>
 </section>
 </div>
-<footer><div class="foot"><p>ChatGPT helped create this demo and the fictional records that illustrate Milan Minott’s parts receiving workflow. Matching rules run in your browser on prepared data. No live AI or shop connection is involved. Counts clear when you reload. Staff decide when a repair can proceed.</p><button id="reset" class="link">Reset example</button></div></footer>
+<footer><div class="foot"><p>ChatGPT helped create this demo and the fictional records that illustrate Milan Minott’s parts receiving workflow. Matching rules run in your browser on prepared data. No live AI or shop connection is involved. The discount rates are illustrative. Counts clear when you reload. Staff decide when a repair can proceed.</p><button id="reset" class="link">Reset example</button></div></footer>
 </main>
 </div>
 <div id="veil"></div>
@@ -145,7 +153,7 @@ dialog table thead{background:var(--fog)}
 <p>These fictional records show the repair order and dealer invoice before matching. All prices are in USD. On a phone, scroll each table sideways for all columns.</p>
 <div id="documents"></div>
 </dialog>
-<dialog id="resetBox" aria-labelledby="resetTitle"><h2 id="resetTitle">Clear your shelf counts?</h2><p>The example will return to its starting view. Your exported files stay on your device.</p><form method="dialog" class="actions"><button value="cancel" class="btn" autofocus>Keep counts</button><button value="reset" class="btn primary">Reset example</button></form></dialog>
+<dialog id="resetBox" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset counts and discount?</h2><p>Shelf counts will clear and the sample discount will return to 20%. Your exported files stay on your device.</p><form method="dialog" class="actions"><button value="cancel" class="btn" autofocus>Keep counts</button><button value="reset" class="btn primary">Reset example</button></form></dialog>
 <div id="status" role="status" class="status"></div>
 <script>
 'use strict';
@@ -217,9 +225,25 @@ function summary(r){
  if(r.o.q!==r.i.q) return (r.o.q-r.i.q)+' fewer billed than required';
  return 'Number, quantity and prices agree';
 }
+// Test one fictional vendor rate across the invoice. Unit comparisons exclude quantity differences.
+const terms=$('terms');
+const rate=()=>Number(terms.value);
+const discount=p=>p && p.list>0 ? 100*(p.list-p.cost)/p.list : null;
+const rateText=p=>discount(p)==null?'—':Number(discount(p).toFixed(2))+'%';
+const below=i=>!!i && i.list>0 && i.cost>Math.round(i.list*(100-rate())/100);
+function rateReview(i){
+ if(!i || i.list<=0) return '';
+ const target=Math.round(i.list*(100-rate())/100);
+ const extra=(i.cost-target)*i.q;
+ const result=extra>0?'Check discount · '+money(extra)+' above target':'Meets the sample discount';
+ return '<div class="callout '+(extra>0?'warning':'')+'"><strong>'+result+'</strong>'+rateText(i)+' off the invoice list price. At '+rate()+'% off, the target is '+money(target)+' per unit. Quantity billed: '+i.q+'.</div>';
+}
+terms.onchange=()=>{
+ renderList();$('discountCheck').innerHTML=rateReview(selected.i);feedback(false);
+};
 const filters=[
  ['all','All rows',()=>true],
- ['follow','Follow-up',r=>r.flag||discrepancies(r).length],
+ ['follow','Follow-up',r=>r.flag||below(r.i)||discrepancies(r).length],
  ['pending','Unchecked',r=>r.ids.some(id=>!shelf.has(id))],
  ['shelf','Shelf issues',r=>discrepancies(r).length]
 ];
@@ -228,6 +252,9 @@ function notify(text){
  timer=setTimeout(()=>$('status').textContent='',3100);
 }
 function renderList(){
+ const missed=bill.filter(below).length;
+ $('rateStatus').className=missed?'shortfall':'';
+ $('rateStatus').textContent=missed+' of '+bill.length+' invoice lines below '+rate()+'%';
  $('matched').innerHTML=rows.filter(r=>r.exact).length+' <small>/ '+ro.length+'</small>';
  $('net').textContent=money(total);$('units').textContent=units;
  $('counted').innerHTML=shelf.size+' <small>/ '+allIds.length+'</small>';
@@ -238,11 +265,11 @@ function renderList(){
  $('rows').innerHTML=visible.map(r=>{
   let problem=!!discrepancies(r).length;
   let count=r.ids.map(id=>shelf.has(id)?shelf.get(id):'–').join(' / ');
-  let label=r.name+'. Order '+(r.o?r.o.id+' quantity '+r.o.q:'absent')+'. Invoice '+(r.i?r.i.id+' quantity '+r.i.q:'absent')+'. '+r.ids.map(id=>id+' shelf '+qtyText(id)).join('. ')+'. '+summary(r)+'. '+discrepancies(r).join(' ');
+  let label=r.name+'. Order '+(r.o?r.o.id+' quantity '+r.o.q:'absent')+'. Invoice '+(r.i?r.i.id+' quantity '+r.i.q:'absent')+'. '+r.ids.map(id=>id+' shelf '+qtyText(id)).join('. ')+'. '+summary(r)+'. '+(r.i?'Discount '+rateText(r.i)+(below(r.i)?' below target. ':'. '):'')+discrepancies(r).join(' ');
   return '<button class="grid line" data-id="'+r.id+'" aria-label="'+label+'" aria-current="'+(r===selected)+'"><span class="name"><b>'+r.name+'</b><small>'+(r.o?'RO line '+r.o.line:'Additional item')+'</small></span>'+
    field(r,r.o,'RO number')+field(r,r.i,'Invoice')+
    '<span class="count '+(problem?'mismatch':'')+'" data-label="Shelf">'+count+(r.change?'<span class="dim">RO / Bill</span>':'')+'</span>'+
-   '<span class="tag '+(r.flag?'warn':'')+'">'+(r.listDiff?'<b class="star" aria-hidden="true">★</b> ':'')+r.reason+(problem?'<small>Check count</small>':'')+'</span></button>';
+   '<span class="tag '+(r.flag||below(r.i)?'warn':'')+'">'+(r.listDiff?'<b class="star" aria-hidden="true">★</b> ':'')+r.reason+(below(r.i)?'<small>'+rateText(r.i)+' · Below rate</small>':'')+(problem?'<small>Check count</small>':'')+'</span></button>';
  }).join('')||'<div class="empty"><b>'+(filter==='pending'?'Counts entered for all nine numbers.':'No rows in this view.')+'</b>'+(filter==='shelf'?'Only entered shelf counts can flag a difference.':'Use All rows to return to the full parts book.')+'</div>';
 }
 function renderPanel(){
@@ -251,10 +278,12 @@ function renderPanel(){
  const dollars=n=>n==null?'—':money(n);
  const code=id=>'<code class="'+(r.change?'outline':r.exact?'mark':'')+'">'+id+'</code>';
  panel.innerHTML='<div class="between"><span class="kicker">'+(o?'RO line '+o.line:'No RO line')+' &nbsp; / &nbsp; '+(i?'Invoice line '+i.line:'No invoice line')+'</span><button id="hide" class="mob btn">Close</button></div>'+
- '<h2>'+r.name+'</h2><table aria-label="Compare '+r.name+'"><thead><tr><th>USD</th><th>RO</th><th>Invoice</th></tr></thead><tbody>'+
+ '<h2>'+r.name+'</h2><table aria-label="Compare '+r.name+'"><thead><tr><th>Detail</th><th>RO</th><th>Invoice</th></tr></thead><tbody>'+
  line('Part number',code(o?.id),code(i?.id))+line('Quantity',o?.q,i?.q)+
  line('List per unit',dollars(o&&o.list/o.q),dollars(i?.list))+line('Cost per unit',dollars(o&&o.cost/o.q),dollars(i?.cost))+
- line('List total',dollars(o?.list),dollars(i&&i.list*i.q))+line('Cost total',dollars(o?.cost),dollars(i&&i.cost*i.q))+'</tbody></table>'+
+ line('List total',dollars(o?.list),dollars(i&&i.list*i.q))+line('Cost total',dollars(o?.cost),dollars(i&&i.cost*i.q))+
+ line('Discount off list',rateText(o),rateText(i))+'</tbody></table>'+
+ '<div id="discountCheck">'+rateReview(i)+'</div>'+
  '<div class="callout '+(r.flag?'warning':'')+'"><strong>'+(r.listDiff?'<span class="star">★</span> ':'')+summary(r)+'</strong>'+checks[r.id]+'</div>'+
  '<form class="countform" id="entry"><h3>Check the shelf</h3><p>Use the number on the package. Enter 0 if you looked and found none. Leave blank if unchecked.</p>'+
  r.ids.map(id=>'<label><span>'+id+(r.change?(id===r.o.id?' · RO':' · Invoice'):'')+'</span><input aria-label="Shelf count for '+id+'" type="number" min="0" max="999" step="1" name="'+id+'" value="'+(shelf.get(id)??'')+'" inputmode="numeric" placeholder="Count"></label>').join('')+
@@ -279,7 +308,7 @@ function feedback(saved){
  const issues=discrepancies(selected);
  const counted=selected.ids.some(id=>shelf.has(id));
  $('feedback').className='msg'+(issues.length?' issue':'');
- $('feedback').textContent=(saved?(counted?'Saved. ':'Unchecked. '):'')+(issues.length?issues.join(' '):counted?(selected.flag?'Count recorded. The paperwork still needs review.':'The count agrees with the paperwork.'):'');
+ $('feedback').textContent=(saved?(counted?'Saved. ':'Unchecked. '):'')+(issues.length?issues.join(' '):counted?(selected.flag||below(selected.i)?'Count recorded. The paperwork still needs review.':'The count agrees with the paperwork.'):'');
 }
 function closeSheet(){
  document.body.classList.remove('sheetOpen');document.querySelector('.desk').appendChild(panel);
@@ -311,19 +340,19 @@ function sourceTable(label,columns,data){
  return '<h3>'+label+'</h3><div class="scroll" tabindex="0" role="region" aria-label="'+label+'"><table><thead><tr>'+columns.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 $('documents').innerHTML=sourceTable('Repair order R-218 · line totals',['Line','Number','Part','Qty','List total','Cost total'],ro.map(o=>[o.line,o.id,o.name,o.q,money(o.list),money(o.cost)]))+
- sourceTable('Invoice INV-52 · unit prices',['Line','Number','Part','Shipped','Unit list','Unit net','Amount'],bill.map(i=>[i.line,i.id,i.name,i.q,money(i.list),money(i.cost),money(i.q*i.cost)]))+
- '<p><strong>'+units+' units · '+money(total)+' net</strong></p><p>Compare the same number of units. Divide the repair order total by its required quantity before comparing with the invoice unit price.</p>';
+ sourceTable('Invoice INV-52 · unit prices',['Line','Number','Part','Shipped','Unit list','Unit net','Discount','Amount'],bill.map(i=>[i.line,i.id,i.name,i.q,money(i.list),money(i.cost),rateText(i),money(i.q*i.cost)]))+
+ '<p><strong>'+units+' units · '+money(total)+' net</strong></p><p>Discount is the difference between invoice list and net, divided by list. The sample rate applies to all seven billed lines. Compare the same number of units. Divide the repair order total by its required quantity before comparing with the invoice unit price.</p>';
 $('source').onclick=()=>$('originals').showModal();
 function reset(){
- selected=rows[1];filter='all';shelf.clear();renderList();renderPanel();notify('Example reset. All shelf counts are blank.');
+ terms.value='20';selected=rows[1];filter='all';shelf.clear();renderList();renderPanel();notify('Example reset. All shelf counts are blank.');
 }
 $('reset').onclick=()=>{if(shelf.size){$('resetBox').returnValue='';$('resetBox').showModal()}else reset()};
 $('resetBox').onclose=()=>{if($('resetBox').returnValue==='reset')reset()};
 $('export').onclick=()=>{
- const csv=[['Data','RO','Invoice','RO line','Invoice line','Description','RO part','Invoice part','Number match','RO qty','Shipped','RO list total USD','RO cost total USD','Invoice unit list USD','Invoice unit net USD','Invoice amount USD','List difference per unit USD','Difference status','Shelf at RO number','Shelf at distinct invoice number','Paperwork','Shelf issues','Action']];
+ const csv=[['Data','RO','Invoice','RO line','Invoice line','Description','RO part','Invoice part','Number match','RO qty','Shipped','RO list total USD','RO cost total USD','Invoice unit list USD','Invoice unit net USD','Invoice amount USD','List difference per unit USD','Difference status','Shelf at RO number','Shelf at distinct invoice number','Paperwork','Shelf issues','Action','Invoice discount %','Sample negotiated %','Discount review']];
  for(const r of rows){
   const {o,i}=r;
-  csv.push(['Fictional','R-218','INV-52',o?.line,i?.line,r.name,o?.id,i?.id,r.exact?'Exact':r.change?'Candidate only':'No',o?.q,i?.q,raw(o?.list),raw(o?.cost),raw(i?.list),raw(i?.cost),raw(i&&i.q*i.cost),raw(r.listDiff),r.change?'Conditional on part verification':r.exact?'Invoice less RO':'No comparison',o?qtyText(o.id):'',i&&!r.exact?qtyText(i.id):'',summary(r),discrepancies(r).join(' '),checks[r.id]]);
+  csv.push(['Fictional','R-218','INV-52',o?.line,i?.line,r.name,o?.id,i?.id,r.exact?'Exact':r.change?'Candidate only':'No',o?.q,i?.q,raw(o?.list),raw(o?.cost),raw(i?.list),raw(i?.cost),raw(i&&i.q*i.cost),raw(r.listDiff),r.change?'Conditional on part verification':r.exact?'Invoice less RO':'No comparison',o?qtyText(o.id):'',i&&!r.exact?qtyText(i.id):'',summary(r),discrepancies(r).join(' '),checks[r.id],i?rateText(i).replace('%',''):'',i?rate():'',i?(below(i)?'Below rate':'Meets rate'):'No invoice line']);
  }
  const text=csv.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
